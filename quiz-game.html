@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Simple Quiz Game</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #667eea;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 30px;
+            border-radius: 10px;
+        }
+        h1 { text-align: center; }
+        .quiz-section { display: none; }
+        .quiz-section.active { display: block; }
+        .question { font-size: 20px; margin-bottom: 20px; }
+        .answer-btn {
+            background: #f0f0f0;
+            border: 2px solid #ddd;
+            padding: 15px;
+            margin: 10px 0;
+            cursor: pointer;
+            width: 100%;
+            text-align: left;
+            font-size: 16px;
+        }
+        .answer-btn.correct { background: #53b056ff; color: white; }
+        .answer-btn.incorrect { background: #f44336; color: white; }
+        .start-btn, .restart-btn, .clear-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            cursor: pointer;
+            display: block;
+            margin: 20px auto;
+        }
+        .clear-btn { background: #f44336; padding: 10px 30px; font-size: 14px; }
+        .results { text-align: center; }
+        .score-display { font-size: 48px; color: #667eea; margin: 20px 0; }
+        .high-score-item { background: #f9f9f9; padding: 10px; margin: 10px 0; }
+        .name-input { padding: 10px; font-size: 16px; width: 100%; max-width: 300px; margin: 15px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Quiz Game</h1>
+
+        <div id="start-screen" class="quiz-section active">
+            <p style="text-align:center;color:#666;margin-bottom:20px;">Test your knowledge with 5 fun questions!</p>
+            <button class="start-btn" onclick="startQuiz()">Start Quiz</button>
+            <div id="high-scores-display"></div>
+            <button class="clear-btn" onclick="clearHighScores()">Clear High Scores</button>
+        </div>
+
+        <div id="quiz-screen" class="quiz-section">
+            <div class="progress" id="progress"></div>
+            <div class="question" id="question"></div>
+            <div class="answers" id="answers"></div>
+        </div>
+
+        <div id="results-screen" class="quiz-section">
+            <div class="results">
+                <h2>Quiz Complete!</h2>
+                <div class="score-display" id="final-score"></div>
+                <p id="result-message"></p>
+                <input type="text" id="player-name" class="name-input" placeholder="Enter your name" maxlength="20" />
+                <button class="start-btn" onclick="saveScore()">Save Score</button>
+                <button class="restart-btn" onclick="restartQuiz()">Play Again</button>
+                <div class="high-scores" id="results-high-scores"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+       // STEP 1: QUESTIONS
+const questions = [
+    {
+        question: "What is the longest river in Japan?",
+        answers: ["Amazon river", "Yodo river", "Shinano river", "Tonegawa"],
+        correct: 2
+    },
+    {
+        question: "Who is the CEO of Tesla?",
+        answers: ["SpaceX", "Bill Gates", "Masaki", "Elon Musk"],
+        correct: 3
+    },
+    {
+        question: "What is Pb?",
+        answers: ["Scandium", "Lead", "Cobalt", "Hydrogen"],
+        correct: 1
+    },
+    {
+        question: "Who wrote 'Attack on Titan'?",
+        answers: ["Hajime Isayama", "Gosho Aoyama", "Eiichiro Oda", "Walt Disney"],
+        correct: 0
+    },
+    {
+        question: "How many student are there in 4B?",
+        answers: ["13", "67", "26", "810"],
+        correct: 2
+    },
+    {
+        question: "Which animal is known as most dangerous bird?",
+        answers: ["Cassowary", "Swallow", "Eagle", "Owl"],
+        correct:0
+    },
+    {
+        question: "Which country does Takeshima belong to?",
+        answers: ["South Korea", "China", "Japan", "The U.S"],
+        correct: 2
+    },
+    {
+        question: "Which country invented Napolitan?",
+        answers: ["England", "Japan", "France", "Italy"],
+        correct: 1
+    },
+    {
+        question: "Which color is most commonly used in national flags?",
+        answers: ["Purple", "Red", "Green", "White"],
+        correct: 1
+    },
+    {
+        question: "What are the world's three great delicacies besides caviar and foie gras?",
+        answers: ["Sushi", "Tacos", "Kimchi", "truffle"],
+        correct: 3
+    },
+
+];
+
+        // STEP 2: GAME STATE
+        let currentQuestion = 0;
+        let score = 0;
+        let answered = false;
+
+        // STEP 3: START QUIZ
+        function startQuiz() {
+            currentQuestion = 0;
+            score = 0;
+            answered = false;
+            showScreen("quiz-screen");
+            displayQuestion();
+        }
+
+        // STEP 4: DISPLAY QUESTION
+        function displayQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById("progress").innerText = `Question ${currentQuestion + 1} of ${questions.length}`;
+            document.getElementById("question").innerText = q.question;
+
+            const answersDiv = document.getElementById("answers");
+            answersDiv.innerHTML = "";
+
+            q.answers.forEach((ans, index) => {
+                const btn = document.createElement("button");
+                btn.className = "answer-btn";
+                btn.innerText = ans;
+                btn.onclick = () => checkAnswer(index, btn);
+                answersDiv.appendChild(btn);
+            });
+        }
+
+        // STEP 5: CHECK ANSWER
+        function checkAnswer(selectedIndex, button) {
+            if (answered) return;
+            answered = true;
+
+            const correctIndex = questions[currentQuestion].correct;
+            const answerButtons = document.querySelectorAll(".answer-btn");
+
+            if (selectedIndex === correctIndex) {
+                score++;
+                button.classList.add("correct");
+            } else {
+                button.classList.add("incorrect");
+                answerButtons[correctIndex].classList.add("correct");
+            }
+
+            setTimeout(() => {
+                currentQuestion++;
+                answered = false;
+                if (currentQuestion < questions.length) {
+                    displayQuestion();
+                } else {
+                    showResults();
+                }
+            }, 1500);
+        }
+
+        // STEP 6: SHOW RESULTS
+        function showResults() {
+            showScreen("results-screen");
+            document.getElementById("final-score").innerText = `${score} / ${questions.length}`;
+
+            let msg = "Good try!";
+            if (score === questions.length) msg = "Perfect score!";
+            else if (score >= questions.length - 1) msg = "Great job!";
+
+            document.getElementById("result-message").innerText = msg;
+            displayHighScores("results-high-scores");
+        }
+
+        // STEP 7: SAVE SCORE
+        function saveScore() {
+            const name = document.getElementById("player-name").value.trim();
+            if (!name) return alert("Please enter your name.");
+
+            let scores = JSON.parse(localStorage.getItem("highScores") || "[]");
+
+            scores.push({
+                name,
+                score,
+                total: questions.length,
+                date: new Date().toLocaleDateString()
+            });
+
+            scores.sort((a, b) => b.score - a.score);
+            scores = scores.slice(0, 5);
+            localStorage.setItem("highScores", JSON.stringify(scores));
+
+            displayHighScores("results-high-scores");
+            displayHighScores("high-scores-display");
+        }
+
+        // STEP 8: DISPLAY HIGH SCORES
+        function displayHighScores(id) {
+            const container = document.getElementById(id);
+            const scores = JSON.parse(localStorage.getItem("highScores") || "[]");
+
+            if (scores.length === 0) {
+                container.innerHTML = "";
+                return;
+            }
+
+            container.innerHTML = scores
+                .map((s, i) => `<div class='high-score-item'>#${i + 1} ${s.name} — ${s.score}/${s.total} (${s.date})</div>`)
+                .join("");
+        }
+
+        // STEP 9: HELPERS
+        function restartQuiz() {
+            showScreen("start-screen");
+            displayHighScores("high-scores-display");
+        }
+
+        function showScreen(id) {
+            document.querySelectorAll(".quiz-section").forEach(sec => sec.classList.remove("active"));
+            document.getElementById(id).classList.add("active");
+        }
+
+        function clearHighScores() {
+            if (confirm("Are you sure you want to clear all high scores?")) {
+                localStorage.removeItem("highScores");
+                displayHighScores("high-scores-display");
+                displayHighScores("results-high-scores");
+            }
+        }
+
+        // STEP 10: INIT
+        window.onload = () => displayHighScores("high-scores-display");
+    </script>
+</body>
+</html>
